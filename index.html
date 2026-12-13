@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>刷题宝</title>
+<meta name="description" content="离线可用的手机刷题 App：顺序/随机/章节练习、错题本、智能复习、模拟考试，支持 Excel/CSV/TXT/JSON 导入。">
+<meta name="theme-color" content="#f4f5fa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="刷题宝">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // 尽早应用深色主题，避免闪白
+  try { if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
+</head>
+<body>
+<div id="splash"><div>题</div></div>
+<main id="view"></main>
+<nav id="tabbar"></nav>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+<noscript>请开启 JavaScript 后使用。</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

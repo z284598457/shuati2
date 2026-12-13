@@ -1,0 +1,31 @@
+{
+  "name": "示例题库",
+  "desc": "计算机与常识 · 涵盖全部 5 种题型",
+  "questions": [
+    { "type": "single", "chapter": "计算机基础", "stem": "计算机中 1 字节（Byte）等于多少位（bit）？", "options": ["4", "8", "16", "32"], "answer": "B", "analysis": "1 Byte = 8 bit，这是计算机存储的基本换算关系。" },
+    { "type": "single", "chapter": "计算机基础", "stem": "下列软件中，不属于操作系统的是？", "options": ["Windows", "Linux", "macOS", "Photoshop"], "answer": "D", "analysis": "Photoshop 是图像处理应用软件，其余三个都是操作系统。" },
+    { "type": "multi", "chapter": "计算机基础", "stem": "下列属于输入设备的有？", "options": ["键盘", "鼠标", "显示器", "扫描仪"], "answer": "ABD", "analysis": "显示器用于输出信息，属于输出设备。" },
+    { "type": "judge", "chapter": "计算机基础", "stem": "CPU 的中文名称是中央处理器。", "answer": true, "analysis": "CPU = Central Processing Unit，中央处理器。" },
+    { "type": "fill", "chapter": "计算机基础", "stem": "二进制数 1010 转换为十进制是 ____。", "answer": ["10"], "analysis": "1×8 + 0×4 + 1×2 + 0×1 = 10。" },
+    { "type": "single", "chapter": "计算机基础", "stem": "下列存储器中，断电后数据会丢失的是？", "options": ["ROM", "RAM", "机械硬盘", "U 盘"], "answer": "B", "analysis": "RAM（随机存取存储器）是易失性存储器，断电后数据丢失。" },
+    { "type": "judge", "chapter": "计算机基础", "stem": "在计算机中，1 KB 通常等于 1000 字节。", "answer": false, "analysis": "计算机中通常 1 KB = 1024 B（2 的 10 次方）。" },
+    { "type": "multi", "chapter": "计算机基础", "stem": "以下哪些属于编程语言？", "options": ["Python", "Java", "HTML", "C++"], "answer": "ABD", "analysis": "HTML 是超文本**标记**语言，用来描述网页结构，一般不算编程语言。" },
+    { "type": "single", "chapter": "计算机基础", "stem": "下面 Python 代码的输出是什么？\n`print(2 ** 3)`", "options": ["6", "8", "9", "5"], "answer": "B", "analysis": "`**` 是乘方运算，2 的 3 次方等于 8。" },
+    { "type": "single", "chapter": "计算机网络", "stem": "HTTP 协议默认使用的端口号是？", "options": ["21", "25", "80", "443"], "answer": "C", "analysis": "HTTP 默认 80 端口；21 是 FTP，25 是 SMTP，443 是 HTTPS。" },
+    { "type": "single", "chapter": "计算机网络", "stem": "HTTPS 协议默认使用的端口号是？", "options": ["80", "443", "8080", "22"], "answer": "B", "analysis": "HTTPS 默认 443 端口。" },
+    { "type": "fill", "chapter": "计算机网络", "stem": "IPv4 地址由 ____ 位二进制数组成。", "answer": ["32"], "analysis": "IPv4 为 32 位，IPv6 为 128 位。" },
+    { "type": "multi", "chapter": "计算机网络", "stem": "下列属于 TCP/IP 应用层协议的有？", "options": ["HTTP", "FTP", "IP", "DNS"], "answer": "ABD", "analysis": "IP 属于网络层协议。" },
+    { "type": "judge", "chapter": "计算机网络", "stem": "TCP 是面向连接的、可靠的传输层协议。", "answer": true },
+    { "type": "judge", "chapter": "计算机网络", "stem": "UDP 提供可靠传输，能保证数据按顺序到达。", "answer": false, "analysis": "UDP 是无连接、不可靠的协议，不保证顺序和送达，但开销小、延迟低。" },
+    { "type": "fill", "chapter": "计算机网络", "stem": "在 OSI 七层模型中，最底层是 ____ 层，最高层是 ____ 层。", "answer": ["物理|物理层", "应用|应用层"], "analysis": "OSI 七层自下而上：物理层、数据链路层、网络层、传输层、会话层、表示层、应用层。" },
+    { "type": "short", "chapter": "计算机网络", "stem": "简述 TCP 三次握手的过程。", "answer": "（1）客户端发送 SYN 报文，请求建立连接；\n（2）服务端收到后回复 SYN+ACK 报文；\n（3）客户端再发送 ACK 报文，连接建立。", "analysis": "三次握手可以确认双方的发送和接收能力都正常，并同步初始序列号。" },
+    { "type": "single", "chapter": "生活常识", "stem": "在北半球，一年中白天最长的节气是？", "options": ["春分", "夏至", "秋分", "冬至"], "answer": "B", "analysis": "夏至日太阳直射北回归线，北半球白昼最长。" },
+    { "type": "single", "chapter": "生活常识", "stem": "光在真空中的传播速度约为？", "options": ["约 30 万千米/秒", "约 3 万千米/秒", "约 340 米/秒", "约 300 千米/秒"], "answer": "A", "analysis": "光速约 3×10⁸ 米/秒，即约 30 万千米/秒；340 米/秒是空气中的声速。" },
+    { "type": "multi", "chapter": "生活常识", "stem": "下列属于可再生能源的有？", "options": ["太阳能", "风能", "煤炭", "水能"], "answer": "ABD", "analysis": "煤炭属于化石能源，短期内不可再生。" },
+    { "type": "judge", "chapter": "生活常识", "stem": "水的沸点在任何海拔高度下都是 100℃。", "answer": false, "analysis": "海拔越高气压越低，水的沸点越低。" },
+    { "type": "fill", "chapter": "生活常识", "stem": "中国的首都是 ____。", "answer": ["北京|北京市"] },
+    { "type": "single", "chapter": "生活常识", "stem": "人体最大的器官是？", "options": ["肝脏", "皮肤", "心脏", "大脑"], "answer": "B", "analysis": "皮肤是人体面积最大、重量最大的器官。" },
+    { "type": "multi", "chapter": "生活常识", "stem": "中国古代四大发明包括？", "options": ["造纸术", "指南针", "丝绸", "火药", "印刷术"], "answer": "ABDE", "analysis": "四大发明：造纸术、指南针、火药、印刷术。" },
+    { "type": "short", "chapter": "生活常识", "stem": "为什么晴朗的天空是蓝色的？", "answer": "阳光进入大气层后，被空气分子散射（瑞利散射）。散射强度与波长的四次方成反比，蓝光波长较短，被散射得最多，所以天空看起来是蓝色的。" }
+  ]
+}

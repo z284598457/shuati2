@@ -1,0 +1,15 @@
+{
+  "banks": [
+    {
+      "file": "peidian-angui.json",
+      "name": "配电安规",
+      "desc": "通用部分 + 配电一次运检专业 + 配电二次运检专业 · 848 题",
+      "default": true
+    },
+    {
+      "file": "sample.json",
+      "name": "示例题库",
+      "desc": "计算机与常识 · 涵盖全部 5 种题型"
+    }
+  ]
+}
