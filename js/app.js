@@ -1118,8 +1118,7 @@ const A = {
     if (!all.length && !['manage'].includes(m)) return toast('题库里还没有题目');
     switch (m) {
       case 'seq': return startSession({ mode: 'seq', title: '顺序练习', qids: all, startIdx: b.seqIdx || 0 });
-      case 'random': return openSheet(`<h3>随机练习</h3><p class="muted sm">从题库中随机抽题</p>
-        <div class="grid-btns">${[10, 20, 50, 100].map((n) => `<button class="btn" data-act="startRandom" data-n="${n}">${n} 题</button>`).join('')}<button class="btn" data-act="startRandom" data-n="0">全部打乱</button><button class="btn" data-act="startRandom" data-n="-1">只抽未做题</button></div>`);
+      case 'random': return openRandomSheet();
       case 'chapter': {
         const m2 = new Map();
         for (const q of S.qs) { const k = q.chapter || '未分类'; const g = m2.get(k) || { n: 0, done: 0, ids: [] }; g.n++; g.ids.push(q.id); if (S.rec[q.id]?.a) g.done++; m2.set(k, g); }
@@ -1154,21 +1153,32 @@ const A = {
     if (n > 0) pool = pool.slice(0, n);
     startSession({ mode: 'random', title: '随机练习', qids: pool });
   },
+  startRandomByType() {
+    const counts = tcRead();
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (!total) return toast('请至少给一种题型设置抽题数量');
+    const scope = $('#tc-scope').value;
+    let picked = pickByType(scope, counts);
+    if (!$('#rd-sorted').checked) picked = shuffle(picked);
+    S.settings.randTypeCounts = counts; S.settings.randSorted = $('#rd-sorted').checked; put('settings', S.settings);
+    startSession({ mode: 'random', title: '随机练习', qids: picked.map((q) => q.id) });
+  },
+  tcStep(el) {
+    const inp = $(`.tc-in[data-t="${el.dataset.t}"]`);
+    inp.value = Math.max(0, Math.min(+inp.max, (parseInt(inp.value) || 0) + Number(el.dataset.d)));
+    tcUpdate();
+  },
+  tcMax(el) { const inp = $(`.tc-in[data-t="${el.dataset.t}"]`); inp.value = inp.max; tcUpdate(); },
+  tcAll(el) { $$('.tc-in').forEach((i) => (i.value = el.dataset.v === 'max' ? i.max : 0)); tcUpdate(); },
   startChapter(el) { const [k, g] = S.chapterList[+el.dataset.i]; startSession({ mode: 'chapter', title: k, qids: g.ids }); },
   startType(el) { const t = el.dataset.t; startSession({ mode: 'type', title: TYPE_NAMES[t] + '题练习', qids: S.qs.filter((q) => q.type === t).map((q) => q.id) }); },
   startExam() {
-    const count = Math.max(1, parseInt($('#ex-count').value) || 50);
     const minutes = Math.max(0, parseInt($('#ex-min').value) || 0);
-    const types = $$('input[name=ex-type]:checked').map((i) => i.value);
-    const scope = $('#ex-scope').value;
-    if (!types.length) return toast('请至少选择一种题型');
-    let pool = S.qs.filter((q) => types.includes(q.type));
-    if (scope === 'undone') pool = pool.filter((q) => !S.rec[q.id]?.a);
-    else if (scope === 'wrong') pool = pool.filter((q) => S.rec[q.id]?.wb);
-    else if (scope.startsWith('ch:')) pool = pool.filter((q) => (q.chapter || '未分类') === scope.slice(3));
-    if (!pool.length) return toast('所选范围内没有题目');
-    const picked = shuffle(pool).slice(0, count).sort((x, y) => TYPE_ORDER.indexOf(x.type) - TYPE_ORDER.indexOf(y.type));
-    S.settings.examCount = count; S.settings.examMinutes = minutes; put('settings', S.settings);
+    const counts = tcRead();
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (!total) return toast('请至少给一种题型设置题目数量');
+    const picked = pickByType($('#tc-scope').value, counts);
+    S.settings.examTypeCounts = counts; S.settings.examCount = total; S.settings.examMinutes = minutes; put('settings', S.settings);
     startSession({ mode: 'exam', title: '模拟考试', qids: picked.map((q) => q.id), exam: { minutes, endAt: minutes ? Date.now() + minutes * 60000 : 0 } });
   },
 
@@ -1557,22 +1567,77 @@ async function ensureExamBank(e) {
   }
   return true;
 }
-function openExamSheet() {
-  const pool = S.qs.filter((q) => q.type !== 'short');
-  if (!pool.length) return toast('题库中没有可用于考试的客观题');
-  const counts = {};
-  pool.forEach((q) => (counts[q.type] = (counts[q.type] || 0) + 1));
+/* ---- 按题型设置抽题数量（随机练习 / 模拟考试共用） ---- */
+const scopeFilter = (scope) =>
+  scope === 'undone' ? (q) => !S.rec[q.id]?.a
+  : scope === 'wrong' ? (q) => !!S.rec[q.id]?.wb
+  : scope.startsWith('ch:') ? (q) => (q.chapter || '未分类') === scope.slice(3)
+  : () => true;
+function scopeCounts(scope, types) {
+  const f = scopeFilter(scope), c = {};
+  for (const q of S.qs) if (types.includes(q.type) && f(q)) c[q.type] = (c[q.type] || 0) + 1;
+  return c;
+}
+function pickByType(scope, counts) {
+  const f = scopeFilter(scope), out = [];
+  for (const t of TYPE_ORDER) {
+    const n = counts[t] || 0;
+    if (n) out.push(...shuffle(S.qs.filter((q) => q.type === t && f(q))).slice(0, n));
+  }
+  return out;
+}
+function scopeSelect() {
   const chapters = [...new Set(S.qs.map((q) => q.chapter || '未分类'))];
-  openSheet(`<h3>模拟考试</h3><div class="form">
-    <div class="row2">
-      <label class="field"><span>题目数量（最多 ${pool.length}）</span><input id="ex-count" class="inp" type="number" inputmode="numeric" min="1" max="${pool.length}" value="${Math.min(S.settings.examCount, pool.length)}"></label>
-      <label class="field"><span>时长（分钟，0=不限时）</span><input id="ex-min" class="inp" type="number" inputmode="numeric" min="0" value="${S.settings.examMinutes}"></label>
-    </div>
-    <div class="field"><span>题型</span><div class="chips">${TYPE_ORDER.filter((t) => counts[t]).map((t) => `<label class="chk"><input type="checkbox" name="ex-type" value="${t}" checked><span>${TYPE_NAMES[t]} ${counts[t]}</span></label>`).join('')}</div></div>
-    <label class="field"><span>出题范围</span><select id="ex-scope" class="inp"><option value="all">全部题目</option><option value="undone">只出未做过的题</option><option value="wrong">只出错题本中的题</option>
-      ${chapters.length > 1 ? chapters.map((c) => `<option value="ch:${esc(c)}">章节：${esc(c)}</option>`).join('') : ''}</select></label>
-    <p class="muted sm">随机抽题，按题型排序；满分 100 分。简答题需要自评，不计入考试。</p>
-  </div><button class="btn primary block" data-act="startExam">开始考试</button>`);
+  return `<label class="field"><span>出题范围</span><select id="tc-scope" class="inp" data-change="tcScope"><option value="all">全部题目</option><option value="undone">只出未做过的题</option><option value="wrong">只出错题本中的题</option>
+    ${chapters.length > 1 ? chapters.map((c) => `<option value="ch:${esc(c)}">章节：${esc(c)}</option>`).join('') : ''}</select></label>`;
+}
+function typePicker(types, avail, vals) {
+  return `<div class="field"><span>各题型抽题数量</span><div class="tc">${types.map((t) => {
+    const max = avail[t] || 0;
+    return `<div class="tc-row"><span class="badge t-${t}">${TYPE_NAMES[t]}</span><span class="tc-avail">共 <b data-avail="${t}">${max}</b> 题</span>
+      <div class="stepper"><button type="button" data-act="tcStep" data-t="${t}" data-d="-1" aria-label="减少">−</button><input class="tc-in" type="number" inputmode="numeric" min="0" max="${max}" data-t="${t}" data-change="tcClamp" value="${Math.min(vals[t] || 0, max)}"><button type="button" data-act="tcStep" data-t="${t}" data-d="1" aria-label="增加">+</button></div>
+      <button type="button" class="tc-max" data-act="tcMax" data-t="${t}">全部</button></div>`;
+  }).join('')}
+    <div class="tc-total"><span>合计 <b id="tc-total">0</b> 题</span><span class="grow"></span><button type="button" class="tc-max" data-act="tcAll" data-v="0">清零</button><button type="button" class="tc-max" data-act="tcAll" data-v="max">全部最多</button></div></div></div>`;
+}
+function tcRead() {
+  const o = {};
+  $$('.tc-in').forEach((i) => (o[i.dataset.t] = Math.max(0, Math.min(+i.max, parseInt(i.value) || 0))));
+  return o;
+}
+function tcUpdate() {
+  const el = $('#tc-total');
+  if (el) el.textContent = Object.values(tcRead()).reduce((a, b) => a + b, 0);
+}
+function openTypeSheet(title, types, saved, defaults, extraTop, extraBottom, action, actionLabel) {
+  const avail = scopeCounts('all', types);
+  const vals = {};
+  for (const t of types) vals[t] = saved?.[t] ?? defaults[t] ?? 0;
+  openSheet(`<h3>${title}</h3><div class="form">${extraTop}${scopeSelect()}${typePicker(types, avail, vals)}${extraBottom}</div>
+    <button class="btn primary block" data-act="${action}">${actionLabel}</button>`);
+  tcUpdate();
+}
+function openRandomSheet() {
+  const types = TYPE_ORDER.filter((t) => S.qs.some((q) => q.type === t));
+  const defaults = Object.fromEntries(types.map((t) => [t, 10]));
+  openTypeSheet('随机练习', types, S.settings.randTypeCounts, defaults,
+    `<div class="field"><span>快速开始</span><div class="grid-btns three">${[10, 20, 50, 100].map((n) => `<button type="button" class="btn sm" data-act="startRandom" data-n="${n}">随机 ${n} 题</button>`).join('')}<button type="button" class="btn sm" data-act="startRandom" data-n="0">全部打乱</button><button type="button" class="btn sm" data-act="startRandom" data-n="-1">只抽未做题</button></div></div>
+     <div class="divider"><span>或按题型自定义</span></div>`,
+    `<label class="chk"><input type="checkbox" id="rd-sorted" ${S.settings.randSorted ? 'checked' : ''}><span>按题型顺序排列（不勾选则打乱混排）</span></label>`,
+    'startRandomByType', '开始练习');
+}
+function openExamSheet() {
+  const types = TYPE_ORDER.filter((t) => t !== 'short' && S.qs.some((q) => q.type === t));
+  if (!types.length) return toast('题库中没有可用于考试的客观题');
+  // 默认：按各题型题量比例分配，总数为上次的考试题数
+  const avail = scopeCounts('all', types);
+  const sum = types.reduce((a, t) => a + avail[t], 0);
+  const target = Math.min(S.settings.examCount || 50, sum);
+  const defaults = Object.fromEntries(types.map((t) => [t, Math.round((avail[t] / sum) * target)]));
+  openTypeSheet('模拟考试', types, S.settings.examTypeCounts, defaults,
+    `<label class="field"><span>考试时长（分钟，0 = 不限时）</span><input id="ex-min" class="inp" type="number" inputmode="numeric" min="0" value="${S.settings.examMinutes}"></label>`,
+    `<p class="muted sm">每种题型随机抽取，按题型顺序出题；满分 100 分。简答题需要自评，不计入考试。</p>`,
+    'startExam', '开始考试');
 }
 
 /* ============ 表单变化事件 ============ */
@@ -1594,6 +1659,18 @@ const C = {
     catch (e) { toast('解析失败：' + e.message, { duration: 4000 }); }
   },
   impTarget(el) { $('#imp-name-wrap').hidden = el.value !== 'new'; },
+  tcClamp(el) { el.value = Math.max(0, Math.min(+el.max, parseInt(el.value) || 0)); tcUpdate(); },
+  tcScope(el) {
+    const ins = $$('.tc-in');
+    const avail = scopeCounts(el.value, ins.map((i) => i.dataset.t));
+    for (const i of ins) {
+      const max = avail[i.dataset.t] || 0;
+      i.max = max;
+      $(`[data-avail="${i.dataset.t}"]`).textContent = max;
+      if ((parseInt(i.value) || 0) > max) i.value = max;
+    }
+    tcUpdate();
+  },
   editType(el) {
     readEditForm();
     const q = S.editing, nt = el.value, ot = q.type;
@@ -1652,6 +1729,7 @@ document.addEventListener('input', (e) => {
     s.ans[q.id] = { v: t.id === 'short-in' ? t.value : $$('.fill-in').map((i) => i.value) };
     saveSession();
   }
+  if (t.matches('.tc-in')) tcUpdate();
   if (t.matches('input[type=range][data-k=fontSize]')) {
     document.documentElement.style.setProperty('--fs', t.value + 'px');
     const o = $('#fs-val'); if (o) o.textContent = t.value;
